@@ -16,6 +16,7 @@ PRUNE_ROWS = {
             "src/*/adapters/driven/checkpoint_store_sqlite.py",
             "tests/contract/test_event_store_sqlite.py",
             "tests/contract/test_checkpoint_store_sqlite.py",
+            "scripts/seed_sqlite.py",
         ),
         "postgres": (
             "src/*/adapters/driven/repository_postgres.py",
