@@ -2,9 +2,9 @@
 
 Generation is fast and needs no toolchain, so the shape is checked on every run: a service answered
 `write-model: state` gets the repository port and its adapters and no log, one answered `events` keeps the log,
-and the durable store brings the seed door on the event-sourced rung. The native gates — `make verify` on every
-adapter of both rungs, the Postgres contracts, and a prune from Postgres back to memory — opt in with
-`SLIPWAI_STATE_NATIVE=1` and a `DATABASE_URL`, because they need uv and a database.
+and each durable store — Postgres or the SQLite file — brings its seed door on the event-sourced rung. The native
+gates — `make verify` on every adapter of both rungs, the Postgres contracts, and a prune from Postgres back to
+memory — opt in with `SLIPWAI_STATE_NATIVE=1` and a `DATABASE_URL`, because they need uv and a database.
 """
 from __future__ import annotations
 
@@ -77,6 +77,21 @@ class StateSkeletonTest(unittest.TestCase):
         bare = self.generated("events", "memory")
         self.assertFalse((bare / "apps/service/scripts/seed.py").exists())
         self.assertNotIn("seed-service:", (bare / "Makefile").read_text(encoding="utf-8"))
+
+    def test_the_embedded_store_brings_a_seed_door_of_its_own(self) -> None:
+        repo = self.generated("events", "sqlite")
+        service, package = repo / "apps/service", self.package(repo)
+        door = (service / "scripts/seed_sqlite.py").read_text(encoding="utf-8")
+        self.assertIn(f"from {package.name}.adapters.driven.event_store_sqlite import", door)
+        given = (service / "scripts/seed_given.py").read_text(encoding="utf-8")
+        self.assertIn(f"from {package.name}.application.ports.events import", given)
+        self.assertNotIn("delivery_starter", door + given)
+        self.assertFalse((service / "scripts/seed.py").exists())
+        makefile = (repo / "Makefile").read_text(encoding="utf-8")
+        self.assertIn("seed-service:", makefile)
+        self.assertIn("apps/service/scripts/seed_sqlite.py $(FILE)", makefile)
+        # Nothing has to be started for a file the door opens itself.
+        self.assertNotIn("FILE=<json>; needs services-up", makefile)
 
     @unittest.skipUnless(os.environ.get("SLIPWAI_STATE_NATIVE") == "1", "native rung proof is opt-in")
     def test_both_rungs_pass_their_real_gates_and_the_postgres_contracts(self) -> None:

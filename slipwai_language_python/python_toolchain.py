@@ -78,7 +78,13 @@ def persistence_directory(path: str) -> str:
 
 BACKEND: dict[protocol.Member[Any], object] = {
     protocol.TOOLING: TOOLING,
-    protocol.FEATURE_TOOLING: {},
+    # The embedded store has a seed door too. Said per feature, because a core reads the family's `seed`
+    # only for the store it migrates, and offers the door on another store where that store names one.
+    protocol.FEATURE_TOOLING: {
+        "sqlite": {
+            "seed": f"PYTHONPATH={APP}/src uv run --project {APP} --no-sync python {APP}/scripts/seed_sqlite.py $(FILE)",
+        },
+    },
     protocol.EXECUTABLES: frozenset(),
     protocol.DEV_COMMAND: dev_command,
     # The environment `uv sync` builds beside each service, and uv's own download cache above them.

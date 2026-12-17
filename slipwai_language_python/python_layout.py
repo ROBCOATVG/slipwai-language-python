@@ -29,10 +29,18 @@ WRITE_SIDE: dict[str, dict[str, Any]] = {
         "tests/conftest.py": "tests/conftest.py",
         "tests/contract/event_store_contract.py": "tests/event_store_contract.py",
         "tests/contract/test_event_store_memory.py": "tests/test_event_store_memory.py",
+        # What a seed door does with a story's givens, written against the port. Here, with the port,
+        # because each durable store's door is built from it and a file two stores both owned would be
+        # pruned with whichever was not chosen.
+        "scripts/seed_given.py": "seed_given.py",
     },
     "sqlite": {
         "src/delivery_starter/adapters/driven/event_store_sqlite.py": "event_store_sqlite.py",
         "tests/contract/test_event_store_sqlite.py": "tests/test_event_store_sqlite.py",
+        # The seed door, as Postgres has it below: the log is a file, which is as durable a store as a
+        # database, and a story's givens were refused on it for want of a door. Under a name of its own,
+        # because a script two stores shared would go with the one that was pruned.
+        "scripts/seed_sqlite.py": "seed_sqlite.py",
     },
     "postgres": {
         "src/delivery_starter/adapters/driven/event_store_postgres.py": "event_store_postgres.py",
